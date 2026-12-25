@@ -5,15 +5,17 @@
   <style>
     body{font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0;font-size:13px}
     h2{font-size:16px;margin:0 0 8px;color:#f8fafc}
-    .card{background:#1e293b;border-radius:10px;padding:12px;margin-bottom:12px}
-    button{width:100%;background:#10b981;color:#052e16;border:none;border-radius:8px;padding:10px;font-weight:700;cursor:pointer;margin-top:8px}
+    .card{background:#1e293b;border-radius:10px;padding:12px;margin-bottom:10px}
+    button{width:100%;background:#10b981;color:#052e16;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;margin-top:8px}
     .sec{background:#38bdf8;color:#082f49}
+    .mut{background:#334155;color:#f8fafc;font-weight:600}
+    .row{display:flex;gap:8px}.row button{margin-top:0}
     .out{background:#020617;padding:10px;border-radius:8px;margin-top:10px;font-family:monospace;font-size:12px;white-space:pre-wrap}
     a{color:#38bdf8}
   </style>
 </head>
 <body>
-  <h2>SheetGuard Pro Auditor</h2>
+  <h2>SheetGuard Auditor</h2>
   <div class="card">
     <strong>1. Shopify &amp; GMC Feed Check</strong>
     <div>Validates Title length, Price, GTIN/EAN-13 checksums &amp; URLs. Highlights broken cells in red.</div>
@@ -24,8 +26,12 @@
     <div>Validates MOD-97 IBANs, EU VAT IDs, and Net + Tax = Gross (EN 16931 BR-CO-15).</div>
     <button class="sec" onclick="runAudit('runEuInvoiceAudit')">Audit EU Invoice Sheet</button>
   </div>
-  <div id="out" class="out">Ready. Free tier audits up to 50 rows/run.</div>
-  <p style="font-size:12px;color:#94a3b8">Need unlimited rows &amp; DATEV EXTF export? <a href="https://einvoice.ii-x.com/#pricing" target="_blank">Get Pro Key ($19/$29)</a></p>
+  <div class="row">
+    <button class="mut" onclick="runSimple('insertSampleInvoices')">Insert Demo Data</button>
+    <button class="mut" onclick="runSimple('clearHighlights')">Clear Red</button>
+  </div>
+  <div id="out" class="out">Ready. Runs 100% inside Google Sheets (zero external data transfer). Free tier audits up to 50 rows/run.</div>
+  <p style="font-size:12px;color:#94a3b8">Need unlimited rows &amp; DATEV EXTF export? <a href="https://einvoice.ii-x.com/#pricing" target="_blank">Get Pro Key ($19/$29)</a> &middot; <a href="https://einvoice.ii-x.com/sheetguard" target="_blank">Docs &amp; Privacy</a></p>
   <script>
     function runAudit(fn) {
       document.getElementById("out").textContent = "Auditing active sheet...";
@@ -34,6 +40,13 @@
         let msg = "Scanned " + r.rowsScanned + "/" + r.totalRows + " rows.\nIssues highlighted in red: " + r.issuesFound;
         if (r.hitFreeCap) msg += "\n\nFree 50-row cap reached! Upgrade at https://einvoice.ii-x.com/#pricing to audit all " + r.totalRows + " rows.";
         document.getElementById("out").textContent = msg;
+      }).withFailureHandler(function(e) {
+        document.getElementById("out").textContent = "Error: " + e.message;
+      })[fn]();
+    }
+    function runSimple(fn) {
+      google.script.run.withSuccessHandler(function(r) {
+        document.getElementById("out").textContent = (r && r.message) ? r.message : "Done.";
       }).withFailureHandler(function(e) {
         document.getElementById("out").textContent = "Error: " + e.message;
       })[fn]();
