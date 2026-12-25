@@ -30,16 +30,14 @@
     <button class="mut" onclick="runSimple('insertSampleInvoices')">Insert Demo Data</button>
     <button class="mut" onclick="runSimple('clearHighlights')">Clear Red</button>
   </div>
-  <div id="out" class="out">Ready. Runs 100% inside Google Sheets (zero external data transfer). Free tier audits up to 50 rows/run.</div>
-  <p style="font-size:12px;color:#94a3b8">Need unlimited rows &amp; DATEV EXTF export? <a href="https://einvoice.ii-x.com/#pricing" target="_blank">Get Pro Key ($19/$29)</a> &middot; <a href="https://einvoice.ii-x.com/sheetguard" target="_blank">Docs &amp; Privacy</a></p>
+  <div id="out" class="out">Ready. 100% free &amp; runs locally inside Google Sheets (zero external data transfer).</div>
+  <p style="font-size:12px;color:#94a3b8">Need EN 16931 ZUGFeRD / XRechnung XML &amp; DATEV EXTF tools? <a href="https://einvoice.ii-x.com" target="_blank">FacturFlow</a> &middot; <a href="https://einvoice.ii-x.com/sheetguard" target="_blank">Docs &amp; Privacy</a></p>
   <script>
     function runAudit(fn) {
       document.getElementById("out").textContent = "Auditing active sheet...";
       google.script.run.withSuccessHandler(function(r) {
         if (!r.ok) { document.getElementById("out").textContent = "Error: " + r.error; return; }
-        let msg = "Scanned " + r.rowsScanned + "/" + r.totalRows + " rows.\nIssues highlighted in red: " + r.issuesFound;
-        if (r.hitFreeCap) msg += "\n\nFree 50-row cap reached! Upgrade at https://einvoice.ii-x.com/#pricing to audit all " + r.totalRows + " rows.";
-        document.getElementById("out").textContent = msg;
+        document.getElementById("out").textContent = "Scanned " + r.rowsScanned + "/" + r.totalRows + " rows.\nIssues highlighted in red: " + r.issuesFound;
       }).withFailureHandler(function(e) {
         document.getElementById("out").textContent = "Error: " + e.message;
       })[fn]();
