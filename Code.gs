@@ -1,16 +1,22 @@
 /**
- * SheetGuard for Google Sheets (Non-Restricted spreadsheets.currentonly Scope — Zero CASA Required)
- * 1. Shopify & Google Merchant Center (GMC) Feed Auditor & Auto-Fixer
- * 2. EU B2B Invoice IBAN (MOD-97), VAT ID & Net+VAT=Gross Arithmetic Auditor
+ * SheetGuard for Google Sheets (Editor Add-on)
+ * Least-privilege scopes: spreadsheets.currentonly + script.container.ui (zero external network access).
+ * 1. Shopify & Google Merchant Center (GMC) Feed Auditor (Title, Price, GTIN/EAN/UPC checksum, URL)
+ * 2. EU B2B Invoice IBAN (MOD-97), EU VAT ID & Net+Tax=Gross (EN 16931 BR-CO-15) Auditor
  * Monetized via Creem Pro License Key (https://einvoice.ii-x.com/#pricing)
  */
 
 const FREE_ROW_LIMIT = 50;
 
-function onOpen() {
+function onInstall(e) {
+  onOpen(e);
+}
+
+function onOpen(e) {
   SpreadsheetApp.getUi()
-    .createMenu("SheetGuard")
+    .createAddonMenu()
     .addItem("Open Audit & Fix Sidebar", "showSidebar")
+    .addItem("Insert Sample EU Invoice Table", "insertSampleInvoices")
     .addItem("Activate Pro License Key", "promptLicenseKey")
     .addToUi();
 }
@@ -36,8 +42,34 @@ function promptLicenseKey() {
   if (res.getSelectedButton() === ui.Button.OK) {
     const val = (res.getResponseText() || "").trim();
     PropertiesService.getUserProperties().setProperty("SHEETGUARD_LICENSE_KEY", val);
-    ui.alert(isProUser() ? "Pro license activated — unlimited rows unlocked." : "Key saved. Please double-check key format if Pro features remain locked.");
+    ui.alert(
+      isProUser()
+        ? "Pro license activated — unlimited rows unlocked."
+        : "Key saved. Please double-check key format (ff_live_...) if Pro features remain locked."
+    );
   }
+}
+
+function insertSampleInvoices() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getActiveSheet();
+  const rows = [
+    ["Invoice_No", "Seller_VAT_ID", "IBAN", "Net_EUR", "Tax_EUR", "Gross_EUR"],
+    ["RE-2027-001", "DE123456789", "DE89370400440532013000", 1000.00, 190.00, 1190.00],
+    ["RE-2027-002", "DE999", "DE00370400440532013000", 500.00, 95.00, 600.00],
+    ["FA-2027-003", "FR12345678901", "FR7630006000011234567890189", 250.00, 50.00, 300.00]
+  ];
+  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  return { ok: true, message: "Inserted 3 sample EU invoice rows (row 3 intentionally has invalid VAT ID, IBAN, and gross total)." };
+}
+
+function clearHighlights() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  const range = sheet.getDataRange();
+  if (range.getNumRows() > 1) {
+    sheet.getRange(2, 1, range.getNumRows() - 1, range.getNumColumns()).setBackground(null);
+  }
+  return { ok: true, message: "Cleared cell highlights." };
 }
 
 function isValidGtin(raw) {
